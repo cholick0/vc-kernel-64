@@ -2,7 +2,6 @@ import os
 B=[1<<i for i in range(40)]
 def solve(n,adj):
  full=(1<<n)-1
- cadj=[full^adj[i]^B[i] for i in range(n)]
  total=0
  deg=[a.bit_count() for a in adj]
  stack=[i for i in range(n) if deg[i]<=1]
@@ -22,6 +21,8 @@ def solve(n,adj):
     if deg[w]<=1:stack.append(w)
   alive&=~rem
  rest=alive
+ # complement adjacency only pays off if the kernel left a core to search
+ cadj=[full^adj[i]^B[i] for i in range(n)] if rest else adj
  while rest:
   lsb=rest&-rest;comp=lsb;fr=lsb
   while fr:
@@ -41,7 +42,7 @@ def solve(n,adj):
     color+=1;avail=p
     while avail:
      l=avail&-avail;v=l.bit_length()-1
-     va(v);ca(color);p&=~l;avail&=~l;avail&=~cadj[v]
+     va(v);ca(color);p&=~l;avail&=~(l|cadj[v])
    for i in range(len(verts)-1,-1,-1):
     if depth+colors[i]<=best[0]:return
     v=verts[i];newP=P&cadj[v]
@@ -60,9 +61,9 @@ def main():
  for _ in range(nums[0]):
   n=nums[p];m=nums[p+1];p+=2
   adj=[0]*n
-  seg=nums[p:p+2*m];p+=2*m
-  for u,v in zip(seg[::2],seg[1::2]):
-   adj[u]|=B[v];adj[v]|=B[u]
+  for i in range(p,p+2*m,2):
+   u=nums[i];v=nums[i+1];adj[u]|=B[v];adj[v]|=B[u]
+  p+=2*m
   ans.append(str(solve(n,adj)))
  os.makedirs(o,exist_ok=True)
  open(os.path.join(o,name[:-3]+'.out'),'w').write('\n'.join(ans)+'\n')
