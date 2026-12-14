@@ -1,63 +1,69 @@
 import os
-
-def solve(n, adj):
-    """Exact minimum vertex cover = n - maximum independent set.
-    Maximum clique (Tomita MCQ, greedy-colouring bound) on the complement."""
-    full = (1 << n) - 1
-    cadj = [full ^ adj[i] ^ (1 << i) for i in range(n)]
-    best = [0]
-    cand = full
-    for v in range(n):
-        if cand >> v & 1:
-            best[0] += 1
-            cand &= ~(adj[v] | (1 << v))
-
-    def expand(depth, P):
-        verts = []
-        colors = []
-        color = 0
-        p = P
-        while p:
-            color += 1
-            avail = p
-            while avail:
-                l = avail & -avail
-                v = l.bit_length() - 1
-                verts.append(v)
-                colors.append(color)
-                p &= ~l
-                avail &= ~l
-                avail &= ~cadj[v]
-        for i in range(len(verts) - 1, -1, -1):
-            if depth + colors[i] <= best[0]:
-                return
-            v = verts[i]
-            newP = P & cadj[v]
-            if newP:
-                expand(depth + 1, newP)
-            elif depth + 1 > best[0]:
-                best[0] = depth + 1
-            P &= ~(1 << v)
-
-    expand(0, full)
-    return n - best[0]
-
+B=[1<<i for i in range(40)]
+def solve(n,adj):
+ full=B[n]-1 if n<40 else (1<<40)-1
+ cadj=[full^adj[i]^B[i] for i in range(n)]
+ total=0
+ deg=[a.bit_count() for a in adj]
+ stack=[i for i in range(n) if deg[i]<=1]
+ alive=full
+ while stack:
+  v=stack.pop()
+  if not alive>>v&1 or deg[v]>1:continue
+  total+=1
+  rem=(adj[v]&alive)|B[v]
+  r=rem
+  while r:
+   b=r&-r;u=b.bit_length()-1;r^=b
+   nn=adj[u]&alive&~rem
+   while nn:
+    bb=nn&-nn;w=bb.bit_length()-1;nn^=bb
+    deg[w]-=1
+    if deg[w]<=1:stack.append(w)
+  alive&=~rem
+ rest=alive
+ while rest:
+  lsb=rest&-rest;comp=lsb;fr=lsb
+  while fr:
+   nb=0;f=fr
+   while f:
+    b=f&-f;nb|=adj[b.bit_length()-1];f^=b
+   fr=nb&rest&~comp;comp|=fr
+  rest^=comp
+  cand=comp;best=[0];m=comp
+  while m:
+   b=m&-m;v=b.bit_length()-1;m^=b
+   if cand>>v&1:best[0]+=1;cand&=~(adj[v]|b)
+  def expand(depth,P,cadj=cadj,best=best):
+   verts=[];colors=[];va=verts.append;ca=colors.append
+   color=0;p=P
+   while p:
+    color+=1;avail=p
+    while avail:
+     l=avail&-avail;v=l.bit_length()-1
+     va(v);ca(color);p&=~l;avail&=~l;avail&=~cadj[v]
+   for i in range(len(verts)-1,-1,-1):
+    if depth+colors[i]<=best[0]:return
+    v=verts[i];newP=P&cadj[v]
+    if newP:expand(depth+1,newP)
+    elif depth+1>best[0]:best[0]=depth+1
+    P&=~B[v]
+  expand(0,comp)
+  total+=best[0]
+ return n-total
 def main():
-    d = os.environ.get('MAKEFUN_INPUT_DIR', '/input')
-    o = os.environ.get('MAKEFUN_OUTPUT_DIR', '/output')
-    name = [f for f in os.listdir(d) if f.endswith('.in')][0]
-    nums = list(map(int, open(os.path.join(d, name), 'rb').read().split()))
-    p = 1
-    ans = []
-    for _ in range(nums[0]):
-        n = nums[p]; m = nums[p + 1]; p += 2
-        adj = [0] * n
-        for _ in range(m):
-            u = nums[p]; v = nums[p + 1]; p += 2
-            adj[u] |= 1 << v
-            adj[v] |= 1 << u
-        ans.append(str(solve(n, adj)))
-    os.makedirs(o, exist_ok=True)
-    open(os.path.join(o, name[:-3] + '.out'), 'w').write('\n'.join(ans) + '\n')
-
+ d=os.environ.get('MAKEFUN_INPUT_DIR','/input')
+ o=os.environ.get('MAKEFUN_OUTPUT_DIR','/output')
+ name=[f for f in os.listdir(d) if f.endswith('.in')][0]
+ nums=list(map(int,open(os.path.join(d,name),'rb').read().split()))
+ p=1;ans=[]
+ for _ in range(nums[0]):
+  n=nums[p];m=nums[p+1];p+=2
+  adj=[0]*n
+  for _ in range(m):
+   u=nums[p];v=nums[p+1];p+=2
+   adj[u]|=B[v];adj[v]|=B[u]
+  ans.append(str(solve(n,adj)))
+ os.makedirs(o,exist_ok=True)
+ open(os.path.join(o,name[:-3]+'.out'),'w').write('\n'.join(ans)+'\n')
 main()
