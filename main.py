@@ -1,7 +1,7 @@
 import os
 B=[1<<i for i in range(40)]
 def solve(n,adj):
- full=B[n]-1 if n<40 else (1<<40)-1
+ full=(1<<n)-1
  cadj=[full^adj[i]^B[i] for i in range(n)]
  total=0
  deg=[a.bit_count() for a in adj]
@@ -60,8 +60,8 @@ def main():
  for _ in range(nums[0]):
   n=nums[p];m=nums[p+1];p+=2
   adj=[0]*n
-  for _ in range(m):
-   u=nums[p];v=nums[p+1];p+=2
+  seg=nums[p:p+2*m];p+=2*m
+  for u,v in zip(seg[::2],seg[1::2]):
    adj[u]|=B[v];adj[v]|=B[u]
   ans.append(str(solve(n,adj)))
  os.makedirs(o,exist_ok=True)
